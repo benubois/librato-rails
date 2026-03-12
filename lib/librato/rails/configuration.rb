@@ -9,7 +9,7 @@ module Librato
     # https://github.com/librato/librato-rack/blob/master/lib/librato/rack/configuration.rb
     #
     class Configuration < Rack::Configuration
-      CONFIG_SETTABLE = %w{flush_interval log_level prefix proxy suites tags token user}
+      CONFIG_SETTABLE = %w{api_endpoint flush_interval log_level prefix proxy suites tags token user}
 
       DEFAULT_SUITES = [:rails_cache, :rails_controller, :rails_mail, :rails_method, :rails_render, :rails_sql, :rails_status, :rails_job]
 
@@ -25,6 +25,8 @@ module Librato
       end
 
       # detect and load configuration from config file or env vars
+      attr_accessor :api_endpoint
+
       def load_configuration
         if self.config_file && File.exists?(self.config_file)
           configure_with_config_file
@@ -34,6 +36,7 @@ module Librato
         end
 
         self.tags = detect_tags
+        apply_api_endpoint
 
         # respect autorun and log_level env vars regardless of config method
         self.autorun = detect_autorun
@@ -43,6 +46,11 @@ module Librato
       end
 
       private
+
+      def apply_api_endpoint
+        endpoint = self.api_endpoint.presence || ENV['LIBRATO_API_ENDPOINT'].presence
+        Librato::Metrics.api_endpoint = endpoint if endpoint
+      end
 
       def configure_with_config_file
         self.config_by = :config_file
